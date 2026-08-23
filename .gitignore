@@ -1,0 +1,19 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+
+# Jupyter and editor-generated temporary files
+.ipynb_checkpoints/
+.virtual_documents/
+
+# Local virtual environments
+.venv/
+venv/
+env/
+
+# Model artifacts created by rf.py
+random_forest_model.pkl
+
+# Operating-system files
+.DS_Store
+Thumbs.db

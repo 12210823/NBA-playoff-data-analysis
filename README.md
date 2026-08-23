@@ -40,6 +40,8 @@ The primary modeling population is filtered to playoff records from 1980 onward 
 | `Presentation/` | Scripts and exported figures for player-focused and presentation visualizations. |
 | `*.png`, `*.pdf`, `model_features_increment.xlsx` | Committed output figures and result tables from prior runs. |
 | `Baseline Pipeline.ipynb`, `Pipeline.ipynb` | Notebook versions of early experiments. |
+| `requirements.txt` | Python dependencies for the core analysis workflows and notebooks. |
+| `CITATION.cff` | GitHub-compatible citation metadata for the associated ICCDE 2026 paper. |
 
 ## Data and features
 
@@ -56,7 +58,7 @@ orb_pct, drb_pct, blk_pct, stl_pct, pf_per_g, ts_pct
 
 ## Installation
 
-The repository does not include a dependency lockfile or `requirements.txt`. Create an environment and install the libraries used by the scripts:
+Create an environment and install the dependencies for the core analysis workflows:
 
 ```bash
 python -m venv .venv
@@ -64,10 +66,10 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 
 python -m pip install --upgrade pip
-python -m pip install pandas numpy matplotlib seaborn scikit-learn xgboost scipy statsmodels joblib tabulate openpyxl
+python -m pip install -r requirements.txt
 ```
 
-Python 3.10+ is recommended. The code uses the current scikit-learn `OneHotEncoder(sparse_output=False)` API; use a recent scikit-learn release.
+Python 3.10+ is recommended. The code uses the current scikit-learn `OneHotEncoder(sparse_output=False)` API, so `scikit-learn>=1.2` is required. The dependency list covers the NBA analysis scripts and notebooks; unrelated practice files under `Online/` may require additional packages.
 
 ## Quick start
 
@@ -120,8 +122,9 @@ The comparison scripts add predictors one at a time and assess 5-fold cross-vali
 ## Reproducibility notes
 
 - Most model scripts set `random_state=42`; results can still vary with package version, CPU parallelism, and differences between scripts.
-- The repository currently has no centralized configuration, test suite, command-line interface, or dependency manifest.
+- `requirements.txt` provides a shared environment for the core analysis workflows. This remains a script-based research repository without centralized configuration, a test suite, or a command-line interface.
 - Output PNG/PDF files are committed artifacts. Re-running a script may overwrite files with the same name.
+- `.gitignore` excludes Python bytecode, Jupyter checkpoints, editor temporary files, local environments, and the generated serialized model.
 - The code has evolved as independent experiments; inspect a script's feature list, filtering conditions, and validation method before comparing its metrics with another script.
 
 ## Git history
