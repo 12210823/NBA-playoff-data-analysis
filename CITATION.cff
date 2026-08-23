@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite the associated ICCDE 2026 paper."
+title: "NBA Playoff Data Analysis"
+type: software
+authors:
+  - family-names: Su
+    given-names: Xiaoyang
+  - family-names: Li
+    given-names: Yanming
+  - family-names: Chen
+    given-names: Yiheng
+  - family-names: Huang
+    given-names: Xiangyu
+repository-code: "https://github.com/12210823/NBA-playoff-data-analysis"
+preferred-citation:
+  type: conference-paper
+  title: "From Player Tracking Data to Impact Quantification: An XGBoost Framework for Playoff BPM Estimation"
+  authors:
+    - family-names: Su
+      given-names: Xiaoyang
+    - family-names: Li
+      given-names: Yanming
+    - family-names: Chen
+      given-names: Yiheng
+    - family-names: Huang
+      given-names: Xiangyu
+  conference: "ICCDE 2026: 2026 12th International Conference on Computing and Data Engineering"
+  year: 2026
+  doi: "10.1145/3801839.3801860"
