@@ -11,8 +11,8 @@ __pycache__/
 venv/
 env/
 
-# Model artifacts created by rf.py
-random_forest_model.pkl
+# Serialized model artifacts
+outputs/models/*.pkl
 
 # Operating-system files
 .DS_Store

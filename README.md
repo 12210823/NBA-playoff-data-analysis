@@ -27,25 +27,71 @@ The primary modeling population is filtered to playoff records from 1980 onward 
 
 ## Repository layout
 
-| Path | Purpose |
-| --- | --- |
-| `playoffStats.csv` | Main dataset: 10,648 player-season playoff rows, 51 columns, spanning 1950–2022. |
-| `bpm_usg_data.csv` | Two-column USG%/BPM subset (6,941 rows) used by early baseline scripts. |
-| `rf.py` | Main end-to-end Random Forest experiment: preprocessing, train/test evaluation, 5-fold CV, OOB score, plots, and serialized model output. |
-| `rf_graph.py`, `rf_refined.py` | Random Forest feature-increment experiments; the latter uses fixed parameters and reports uncertainty/OOB scores. |
-| `pipeline_xgboost.py`, `pipeline_adaboost.py` | Multi-feature XGBoost and AdaBoost hyperparameter experiments. |
-| `3metrics.py` | Compares Random Forest, AdaBoost, and XGBoost as features are added sequentially. |
-| `baseline_*.py`, `pipeline_random_forset.py`, `soft_vote.py` | Baseline and alternative-model experiments. (`pipeline_random_forset.py` retains the repository's original filename.) |
-| `bpm_usg.py`, `bpm_usg_ts.py`, `nD_random_forest.py` | Exploratory regression and visualization scripts. |
-| `Presentation/` | Scripts and exported figures for player-focused and presentation visualizations. |
-| `*.png`, `*.pdf`, `model_features_increment.xlsx` | Committed output figures and result tables from prior runs. |
-| `Baseline Pipeline.ipynb`, `Pipeline.ipynb` | Notebook versions of early experiments. |
-| `requirements.txt` | Python dependencies for the core analysis workflows and notebooks. |
-| `CITATION.cff` | GitHub-compatible citation metadata for the associated ICCDE 2026 paper. |
+```
+├── data/
+│   ├── raw/                           # Original datasets
+│   │   └── playoffStats.csv           # 10,648 player-season rows, 51 columns, 1950–2022
+│   └── processed/                     # Derived / intermediate data
+│       ├── bpm_usg_data.csv           # USG%/BPM subset (6,941 rows)
+│       └── ...
+│
+├── src/
+│   ├── exploration/                   # EDA & exploratory regression
+│   │   ├── bpm_usg.py                 # USG% vs BPM univariate linear regression
+│   │   ├── bpm_usg_ts.py             # USG% + TS% bivariate OLS + 3D plane
+│   │   ├── multivariate_rf.py        # 5-feature Random Forest exploration
+│   │   └── three_model_comparison.py  # RF / AdaBoost / XGBoost incremental comparison
+│   │
+│   ├── baselines/                     # Single-feature baseline models
+│   │   ├── baseline_adaboost.py       # AdaBoost baseline (USG% → BPM)
+│   │   ├── baseline_random_forest.py  # Random Forest baseline
+│   │   ├── baseline_ridge_regression.py # Ridge regression baseline
+│   │   ├── baseline_xgboost.py        # XGBoost baseline
+│   │   ├── baseline_rf_pipeline.py    # RF pipeline single-feature test
+│   │   └── soft_vote.py              # VotingRegressor ensemble baseline
+│   │
+│   ├── models/                        # Full multi-feature pipelines & experiments
+│   │   ├── random_forest.py           # End-to-end RF: preprocessing, CV, plots, model export
+│   │   ├── xgboost_pipeline.py        # XGBoost grid search + 3D performance surface
+│   │   ├── adaboost_pipeline.py       # AdaBoost grid search + 3D score scatter
+│   │   ├── rf_feature_study.py        # RF incremental features + RandomizedSearchCV
+│   │   ├── rf_feature_study_fixed.py  # RF incremental features + fixed params + OOB
+│   │   └── adaboost_feature_study.py  # AdaBoost incremental feature experiment
+│   │
+│   └── visualization/                 # Result visualization & presentation
+│       ├── model_comparison_chart.py  # Multi-model R² line chart (publication figure)
+│       ├── model_performance_table.py # Benchmark table rendering
+│       └── presentation/             # Player case study & presentation figures
+│           ├── playoff_bpm_scatter.py # USG% vs BPM/DBPM multi-panel charts
+│           ├── lebron_career.py       # LeBron James career trajectory plot
+│           └── player_highlight.py    # League-wide scatter with player highlights
+│
+├── notebooks/
+│   ├── baseline_pipeline.ipynb        # Notebook version of early baseline experiments
+│   └── pipeline.ipynb                 # Notebook version of full pipeline experiments
+│
+├── outputs/
+│   ├── figures/                       # Generated analysis plots
+│   │   ├── actual_vs_predicted.png
+│   │   ├── residual_plot.png
+│   │   ├── model_comparison_line_chart.png
+│   │   └── ...
+│   ├── figures/presentation/          # Presentation-ready player & league figures
+│   │   ├── playoff_bpm.png
+│   │   ├── LeBron James_usg_ts_trend.png
+│   │   └── ...
+│   └── models/                        # Serialized trained models (gitignored)
+│
+├── docs/                              # Supporting images for documentation
+├── requirements.txt                   # Python dependencies
+├── CITATION.cff                       # Citation metadata (ICCDE 2026)
+├── .gitignore
+└── README.md
+```
 
 ## Data and features
 
-`playoffStats.csv` contains player, team, season, playing-time, per-game, percentage, and advanced-statistics fields. The target is `bpm`.
+`data/raw/playoffStats.csv` contains player, team, season, playing-time, per-game, percentage, and advanced-statistics fields. The target is `bpm`.
 
 The main multivariate scripts use these 13 predictors:
 
@@ -69,29 +115,29 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Python 3.10+ is recommended. The code uses the current scikit-learn `OneHotEncoder(sparse_output=False)` API, so `scikit-learn>=1.2` is required. The dependency list covers the NBA analysis scripts and notebooks; unrelated practice files under `Online/` may require additional packages.
+Python 3.10+ is recommended. The code uses the current scikit-learn `OneHotEncoder(sparse_output=False)` API, so `scikit-learn>=1.2` is required.
 
 ## Quick start
 
-Run commands from the repository root so scripts can find their CSV files by relative path.
+Run commands from the **repository root** so scripts can find their data files by relative path.
 
 ```bash
 # Main multi-feature Random Forest workflow
-python rf.py
+python src/models/random_forest.py
 
 # Compare the three tree-based models across incremental feature sets
-python 3metrics.py
+python src/exploration/three_model_comparison.py
 
 # Recreate the committed comparison charts from stored results
-python print.py
+python src/visualization/model_comparison_chart.py
 ```
 
-`rf.py` writes the following files in the repository root:
+`src/models/random_forest.py` writes the following files:
 
-- `random_forest_model.pkl`
-- `random_forest_feature_importance.png`
-- `actual_vs_predicted.png`
-- `residual_plot.png`
+- `outputs/models/random_forest_model.pkl`
+- `outputs/figures/random_forest_feature_importance.png`
+- `outputs/figures/actual_vs_predicted.png`
+- `outputs/figures/residual_plot.png`
 
 The scripts call `matplotlib.pyplot.show()`. In a non-interactive environment, configure a non-GUI backend (for example, set `MPLBACKEND=Agg`) before running them.
 
@@ -99,11 +145,11 @@ The scripts call `matplotlib.pyplot.show()`. In a non-interactive environment, c
 
 ### Baselines
 
-The `baseline_random_forest.py`, `baseline_adaBoost.py`, `baseline_ridge_regression.py`, and `baseline_xgboost.py` scripts establish compact BPM prediction experiments, generally using only `usg_pct`. They use holdout or 5-fold evaluation and report variations of R², MSE/RMSE, and mean bias error.
+The scripts in `src/baselines/` establish compact BPM prediction experiments, generally using only `usg_pct`. They use holdout or 5-fold evaluation and report variations of R², MSE/RMSE, and mean bias error.
 
 ### Full-feature pipelines
 
-`rf.py`, `pipeline_adaboost.py`, and `pipeline_xgboost.py` use the filtered 13-feature dataset. The Random Forest workflow uses an 80/20 split (`random_state=42`), 5-fold R² cross-validation, and out-of-bag scoring. The AdaBoost and XGBoost workflows search small parameter grids and visualize tuning or feature importance.
+`src/models/random_forest.py`, `src/models/adaboost_pipeline.py`, and `src/models/xgboost_pipeline.py` use the filtered 13-feature dataset. The Random Forest workflow uses an 80/20 split (`random_state=42`), 5-fold R² cross-validation, and out-of-bag scoring. The AdaBoost and XGBoost workflows search small parameter grids and visualize tuning or feature importance.
 
 ### Incremental feature study
 
@@ -115,27 +161,17 @@ The comparison scripts add predictors one at a time and assess 5-fold cross-vali
 | Random Forest | 0.7622–0.7874* |
 | AdaBoost | 0.7512 |
 
-\*`diagram.py` and `print.py` contain slightly different stored Random Forest values, reflecting separate experiment runs/configurations. Treat these charts as recorded exploratory outputs, not a single benchmark leaderboard.
+\*`src/visualization/model_performance_table.py` and `src/visualization/model_comparison_chart.py` contain slightly different stored Random Forest values, reflecting separate experiment runs/configurations. Treat these charts as recorded exploratory outputs, not a single benchmark leaderboard.
 
-![Incremental model comparison](model_comparison_line_chart.png)
+![Incremental model comparison](outputs/figures/model_comparison_line_chart.png)
 
 ## Reproducibility notes
 
 - Most model scripts set `random_state=42`; results can still vary with package version, CPU parallelism, and differences between scripts.
 - `requirements.txt` provides a shared environment for the core analysis workflows. This remains a script-based research repository without centralized configuration, a test suite, or a command-line interface.
-- Output PNG/PDF files are committed artifacts. Re-running a script may overwrite files with the same name.
+- Output PNG/PDF files are committed artifacts under `outputs/`. Re-running a script may overwrite files with the same name.
 - `.gitignore` excludes Python bytecode, Jupyter checkpoints, editor temporary files, local environments, and the generated serialized model.
 - The code has evolved as independent experiments; inspect a script's feature list, filtering conditions, and validation method before comparing its metrics with another script.
-
-## Git history
-
-The Git history currently consists of one commit:
-
-```text
-212c101  Initial commit: NBA playoff analysis project
-```
-
-That initial commit (29 October 2025) added the datasets, exploratory notebooks, Python experiments, presentation assets, and exported figures together. This reflects when the repository was created for public documentation, rather than the full timeline of the offline research and collaboration. There are no later commits available to establish a finer-grained development chronology.
 
 ## License
 
