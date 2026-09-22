@@ -33,6 +33,8 @@ The primary modeling population is filtered to playoff records from 1980 onward 
 │   │   └── playoffStats.csv           # 10,648 player-season rows, 51 columns, 1950–2022
 │   └── processed/                     # Derived / intermediate data
 │       ├── bpm_usg_data.csv           # USG%/BPM subset (6,941 rows)
+│       ├── tableau_model_predictions.csv  # Per-player predicted vs actual BPM for Tableau
+│       ├── tableau_feature_importance.csv # Feature importance scores for Tableau
 │       └── ...
 │
 ├── src/
@@ -61,6 +63,7 @@ The primary modeling population is filtered to playoff records from 1980 onward 
 │   └── visualization/                 # Result visualization & presentation
 │       ├── model_comparison_chart.py  # Multi-model R² line chart (publication figure)
 │       ├── model_performance_table.py # Benchmark table rendering
+│       ├── export_tableau_data.py     # Export predictions & feature importances for Tableau
 │       └── presentation/             # Player case study & presentation figures
 │           ├── playoff_bpm_scatter.py # USG% vs BPM/DBPM multi-panel charts
 │           ├── lebron_career.py       # LeBron James career trajectory plot
@@ -130,6 +133,9 @@ python src/exploration/three_model_comparison.py
 
 # Recreate the committed comparison charts from stored results
 python src/visualization/model_comparison_chart.py
+
+# Export XGBoost predictions and feature importances for Tableau
+python src/visualization/export_tableau_data.py
 ```
 
 `src/models/random_forest.py` writes the following files:
@@ -138,6 +144,11 @@ python src/visualization/model_comparison_chart.py
 - `outputs/figures/random_forest_feature_importance.png`
 - `outputs/figures/actual_vs_predicted.png`
 - `outputs/figures/residual_plot.png`
+
+`src/visualization/export_tableau_data.py` writes the following files:
+
+- `data/processed/tableau_model_predictions.csv` — per-player predicted vs actual BPM, residuals, and error categories
+- `data/processed/tableau_feature_importance.csv` — feature importance scores with human-readable names and categories
 
 The scripts call `matplotlib.pyplot.show()`. In a non-interactive environment, configure a non-GUI backend (for example, set `MPLBACKEND=Agg`) before running them.
 

@@ -1,0 +1,18 @@
+Feature_Code,Feature_Name,Category,Importance,Importance_Pct
+remainder__ts_pct,True Shooting % (TS%),Shooting Efficiency,0.2718,27.18
+remainder__fg_pct,Field Goal % (FG%),Shooting Efficiency,0.1428,14.28
+remainder__stl_pct,Steal % (STL%),Defense,0.1165,11.65
+remainder__ast_pct,Assist % (AST%),Playmaking,0.1046,10.46
+remainder__tov_pct,Turnover % (TOV%),Ball Security,0.0655,6.55
+remainder__blk_pct,Block % (BLK%),Defense,0.062,6.2
+remainder__usg_pct,Usage % (USG%),Offensive Load,0.051,5.1
+remainder__fg3_pct,3-Point % (FG3%),Shooting Efficiency,0.0439,4.39
+remainder__drb_pct,Defensive Rebound % (DRB%),Rebounding,0.0397,3.97
+remainder__orb_pct,Offensive Rebound % (ORB%),Rebounding,0.0323,3.23
+remainder__pf_per_g,Personal Fouls (PF/G),Discipline,0.0159,1.59
+onehotencoder__pos_PG,Point Guard (pos_PG),Position,0.0153,1.53
+onehotencoder__pos_C,Center (pos_C),Position,0.0097,0.97
+remainder__ft_pct,Free Throw % (FT%),Shooting Efficiency,0.0097,0.97
+onehotencoder__pos_SF,Small Forward (pos_SF),Position,0.0095,0.95
+onehotencoder__pos_PF,Power Forward (pos_PF),Position,0.0051,0.51
+onehotencoder__pos_SG,Shooting Guard (pos_SG),Position,0.0044,0.44
