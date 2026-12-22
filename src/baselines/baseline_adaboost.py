@@ -17,8 +17,8 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_
 
 # Define parameter distributions for AdaBoost
 param_dist = {
-    'n_estimators': randint(50, 300),  # 弱学习器的数量
-    'learning_rate': uniform(0.01, 1.0),  # 学习率
+    'n_estimators': randint(50, 300),  # Number of weak learners
+    'learning_rate': uniform(0.01, 1.0),  # Learning rate
     'estimator': [DecisionTreeRegressor(max_depth=d) for d in [1, 2, 3, 4]]
 }
 
@@ -49,7 +49,7 @@ r2 = r2_score(y_test, y_pred)
 print(f"Mean Squared Error (MSE): {mse:.2f}")
 print(f"R-squared value: {r2:.3f}")
 def mean_bias_error(y_true, y_pred):
-    return np.mean(y_pred - y_true)  # 正值表示整体高估，负值表示整体低估
+    return np.mean(y_pred - y_true)  # Positive values indicate overall overestimation, negative values indicate overall underestimation
 mbe = mean_bias_error(y_test, y_pred)
 print(f"MBE: {mbe:.4f}")
 # # Plot results

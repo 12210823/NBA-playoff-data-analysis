@@ -7,7 +7,7 @@ from scipy import stats
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Normalize
 
-# 数据加载和筛选
+# Load and filter data
 playoffStats = pd.read_csv('data/raw/playoffStats.csv')
 playoffStats = playoffStats[
     (playoffStats['season'] >= 1980) & 
@@ -15,19 +15,19 @@ playoffStats = playoffStats[
     (playoffStats['g'] > 2)
 ]
 playoffStats[["usg_pct","bpm"]].to_csv('data/processed/bpm_usg_data.csv', index=False)
-# 设置Seaborn主题
+# Set the Seaborn theme
 sns.set_theme(style="whitegrid", font="Arial", rc={"axes.titlesize": 14})
 plt.figure(figsize=(10, 6))
 
-# ===== 计算回归线 =====
+# ===== Calculate the regression line =====
 x = playoffStats['usg_pct']
 y = playoffStats['bpm']
 
-# 最小二乘法计算回归参数
+# Calculate regression parameters using least squares
 slope, intercept, r_value, p_value, std_err = stats.linregress(x, y)
 regression_line = intercept + slope * x
 
-# ===== 绘制散点图 =====
+# ===== Plot the scatter plot =====
 sc = sns.scatterplot(
     data=playoffStats,
     x="usg_pct", y="bpm",
@@ -36,12 +36,12 @@ sc = sns.scatterplot(
     legend=False
 )
 
-# 添加回归线
+# Add the regression line
 plt.plot(x, regression_line, 
          color='red', linewidth=2, 
          label=f'Regression (R²={r_value**2:.2f})')
 
-# 标注回归方程
+# Annotate the regression equation
 equation_text = f'y = {slope:.2f}x + {intercept:.2f}'
 plt.text(0.05, 0.95, equation_text, 
          transform=plt.gca().transAxes,
@@ -52,8 +52,8 @@ plt.title("USG% vs. BPM with Regression (1980-Present)", fontsize=14)
 plt.xlabel("Usage Percentage (%)")
 plt.ylabel("Box Plus/Minus (BPM)")
 
-# ===== 添加图例 =====
-# 1. 颜色条(season)
+# ===== Add the legend =====
+# 1. Colorbar (season)
 plt.subplots_adjust(right=0.8)
 cbar_ax = plt.gcf().add_axes([0.82, 0.15, 0.02, 0.7])
 norm = Normalize(vmin=playoffStats['season'].min(), vmax=playoffStats['season'].max())
@@ -61,7 +61,7 @@ sm = ScalarMappable(norm=norm, cmap="viridis")
 sm.set_array([])
 plt.colorbar(sm, cax=cbar_ax, label="Season")
 
-# 2. 大小图例(mp_per_g)和回归线图例
+# 2. Size legend (mp_per_g) and regression line legend
 size_values = [5, 20, 40]
 legend_elements = [
     plt.scatter([], [], s=s*5, color='gray', alpha=0.5, label=f'{s} min') 
@@ -79,15 +79,15 @@ plt.legend(
 plt.savefig("outputs/figures/playoff_bpm_regression.png", dpi=300, bbox_inches="tight")
 plt.show()
 
-# 计算预测值
+# Calculate predicted values
 y_pred = intercept + slope * x
 
-# 关键指标计算
+# Calculate key metrics
 r2 = r2_score(y, y_pred)
 rmse = mean_squared_error(y, y_pred)
 bpm_std = np.std(y)
 def mean_bias_error(y_true, y_pred):
-    return np.mean(y_pred - y_true)  # 正值表示整体高估，负值表示整体低估
+    return np.mean(y_pred - y_true)  # Positive values indicate overall overestimation, negative values indicate overall underestimation
 
 mbe = mean_bias_error(y, y_pred)
 print(f"MBE: {mbe:.4f}")

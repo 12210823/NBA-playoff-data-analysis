@@ -5,48 +5,48 @@ from sklearn.metrics import mean_squared_error, r2_score
 import matplotlib.pyplot as plt
 import numpy as np
 
-# 读取数据
+# Load data
 df = pd.read_csv("data/processed/bpm_usg_data.csv")
 
-# 特征和目标
+# Features and target
 X = df[['usg_pct']]
 y = df['bpm']
 
-# 划分训练集和测试集
+# Split into training and test sets
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# 参数范围（alpha 是正则化强度）
+# Parameter range (alpha is the regularization strength)
 param_grid = {
-    'alpha': np.logspace(-3, 3, 20)  # 从 0.001 到 1000 共 20 个点，通常对数尺度更合理
+    'alpha': np.logspace(-3, 3, 20)  # 20 points from 0.001 to 1000, typically more appropriate on a logarithmic scale
 }
 
-# 网格搜索交叉验证
+# Grid search with cross-validation
 grid_search = GridSearchCV(
     Ridge(),
     param_grid,
-    cv=5,               # 5折交叉验证
-    scoring='r2',       # 评价指标用 R²
-    n_jobs=-1,          # 并行计算
+    cv=5,               # 5-fold cross-validation
+    scoring='r2',       # Use R² as the evaluation metric
+    n_jobs=-1,          # Parallel computation
     verbose=1
 )
 
-# 拟合模型
+# Fit the model
 grid_search.fit(X_train, y_train)
 
-# 最佳模型
+# Best model
 best_model = grid_search.best_estimator_
 print("Best alpha:", grid_search.best_params_['alpha'])
 
-# 在测试集上预测
+# Predict on the test set
 y_pred = best_model.predict(X_test)
 
-# 评估
+# Evaluate
 mse = mean_squared_error(y_test, y_pred)
 r2 = r2_score(y_test, y_pred)
 print(f"MSE: {mse:.2f}")
 print(f"R²: {r2:.3f}")
 
-# 可视化
+# Visualization
 plt.figure(figsize=(8, 6))
 plt.scatter(X_test, y_test, color='lightgray', label='True BPM', alpha=0.6)
 plt.plot(X_test, y_pred, color='red', linewidth=2, label='Best Ridge Prediction')

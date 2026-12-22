@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-# 数据
+# Data
 features = ['pos', 'usg_pct', 'fg_per_g', 'fg3_per_g', 'ft_per_g', 
            'ast_pct', 'tov_pct', 'orb_per_g', 'drb_per_g', 'blk_per_g', 
            'stl_pct', 'pf_per_g', 'ts_pct']
@@ -14,10 +14,10 @@ adaboost_scores = [-0.043,	0.0696,	0.435,	0.4854,	0.4936,	0.5573,	0.6006,	0.6147
 xgboost_scores = [-0.0031,	0.0725,	0.4561,	0.5189,	0.5311,	0.6217,	0.6785,	0.6937,	0.7092,	0.735,	0.8024,	0.809,	0.9
 ]
 
-# 创建图表
+# Create the chart
 plt.figure(figsize=(14, 8))
 
-# 绘制三条折线
+# Plot the three lines
 plt.plot(range(len(features)), rf_scores, 'o-', linewidth=3, markersize=8, 
          label='Random Forest', color='blue', alpha=0.8)
 
@@ -27,23 +27,23 @@ plt.plot(range(len(features)), adaboost_scores, 's-', linewidth=3, markersize=8,
 plt.plot(range(len(features)), xgboost_scores, '^-', linewidth=3, markersize=8, 
          label='XGBoost', color='red', alpha=0.8)
 
-# 设置图表标题和标签
+# Set the chart title and labels
 plt.title('Model Performance (R²) with Incremental Features', fontsize=16, fontweight='bold', pad=20)
 plt.xlabel('Number of Features', fontsize=12)
 plt.ylabel('R² Score', fontsize=12)
 
-# 设置x轴刻度
+# Set the x-axis ticks
 plt.xticks(range(len(features)), features, rotation=45, ha='right')
 
-# 添加网格
+# Add the grid
 plt.grid(True, alpha=0.3, linestyle='--')
 
-# 添加图例
+# Add the legend
 plt.legend(loc='lower right', fontsize=12)
 
-# 添加数值标签（只标注关键点）
+# Add value labels (key points only)
 for i, (rf, ada, xgb) in enumerate(zip(rf_scores, adaboost_scores, xgboost_scores)):
-    if i in [0, 6, 12]:  # 标注第一个、中间和最后一个点
+    if i in [0, 6, 12]:  # Label the first, middle, and last points
         plt.annotate(f'{rf:.3f}', (i, rf), textcoords="offset points", 
                     xytext=(0,10), ha='center', fontsize=8, color='blue')
         plt.annotate(f'{ada:.3f}', (i, ada), textcoords="offset points", 
@@ -51,23 +51,23 @@ for i, (rf, ada, xgb) in enumerate(zip(rf_scores, adaboost_scores, xgboost_score
         plt.annotate(f'{xgb:.3f}', (i, xgb), textcoords="offset points", 
                     xytext=(0,10), ha='center', fontsize=8, color='red')
 
-# 添加水平参考线
+# Add the horizontal reference line
 plt.axhline(y=0, color='black', linestyle='-', alpha=0.3, linewidth=1)
 
-# 调整布局
+# Adjust the layout
 plt.tight_layout()
 
-# 保存图片
+# Save the image
 plt.savefig('outputs/figures/model_comparison_line_chart.png', dpi=300, bbox_inches='tight')
 plt.savefig('outputs/figures/model_comparison_line_chart.pdf', bbox_inches='tight')
 
-# 显示图表
+# Display the chart
 plt.show()
 
-# 额外：创建性能提升对比图
+# Additional chart: compare performance improvements
 plt.figure(figsize=(12, 6))
 
-# 计算相对于第一个特征的性能提升
+# Calculate performance improvement relative to the first feature
 rf_improvement = [score - rf_scores[0] for score in rf_scores]
 ada_improvement = [score - adaboost_scores[0] for score in adaboost_scores]
 xgb_improvement = [score - xgboost_scores[0] for score in xgboost_scores]
@@ -86,7 +86,7 @@ plt.tight_layout()
 plt.savefig('outputs/figures/performance_improvement.png', dpi=300, bbox_inches='tight')
 plt.show()
 
-# 输出最佳性能
+# Output the best performance
 print("=== Best Performance Summary ===")
 print(f"Random Forest - Best R²: {max(rf_scores):.4f} (with {features[rf_scores.index(max(rf_scores))]})")
 print(f"AdaBoost - Best R²: {max(adaboost_scores):.4f} (with {features[adaboost_scores.index(max(adaboost_scores))]})")

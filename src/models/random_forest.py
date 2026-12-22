@@ -178,7 +178,7 @@ print(f"  Test R²: {r2:.4f}")
 print(f"  Test MSE: {mse:.4f}")
 print(f"  5-fold CV R²: {mean_cv_score:.4f} ± {std_cv_score:.4f}")
 def mean_bias_error(y_true, y_pred):
-    return np.mean(y_pred - y_true)  # 正值表示整体高估，负值表示整体低估
+    return np.mean(y_pred - y_true)  # Positive values indicate overall overestimation, negative values indicate overall underestimation
 mbe = mean_bias_error(y_test, y_pred)
 print(f"MBE: {mbe:.4f}")
 # Load and test the saved model (optional)

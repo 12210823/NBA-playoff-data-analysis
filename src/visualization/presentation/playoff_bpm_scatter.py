@@ -2,7 +2,7 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-# 数据加载和筛选
+# Load and filter data
 playoffStats = pd.read_csv('data/raw/playoffStats.csv')
 playoffStats = playoffStats[
     (playoffStats['season'] >= 1980) & 
@@ -10,16 +10,16 @@ playoffStats = playoffStats[
     (playoffStats['g'] > 2)
 ]
 
-# 提取LeBron James的数据
+# Extract LeBron James's data
 lebron = playoffStats[playoffStats['player'] == 'LeBron James']
 
-# 设置Seaborn主题
+# Set the Seaborn theme
 sns.set_theme(style="whitegrid", font="Arial", rc={"axes.titlesize": 14})
 plt.figure(figsize=(14, 6))
 
-# ===== 子图1：USG% vs. TS% =====
+# ===== Subplot 1: USG% vs. TS% =====
 plt.subplot(1, 2, 1)
-# 先画所有球员的散点
+# Plot scatter points for all players first
 sns.scatterplot(
     data=playoffStats,
     x="usg_pct", y="bpm",
@@ -33,7 +33,7 @@ plt.xlabel("Usage Percentage (%)")
 plt.ylabel("BPM")
 
 
-# ===== 子图2：USG% vs. DBPM =====
+# ===== Subplot 2: USG% vs. DBPM =====
 plt.subplot(1, 2, 2)
 sns.scatterplot(
     data=playoffStats,
@@ -46,10 +46,10 @@ plt.title("USG% vs. DBPM (1980-Present)", fontsize=14)
 plt.xlabel("Usage Percentage (%)")
 plt.ylabel("Defensive Box Plus/Minus")
 
-# 统一颜色条
+# Use a shared colorbar
 plt.tight_layout()
-plt.subplots_adjust(right=0.85)  # 为colorbar留空间
-cbar_ax = plt.gcf().add_axes([0.88, 0.15, 0.02, 0.7])  # colorbar位置
+plt.subplots_adjust(right=0.85)  # Leave space for the colorbar
+cbar_ax = plt.gcf().add_axes([0.88, 0.15, 0.02, 0.7])  # Colorbar position
 norm = plt.Normalize(playoffStats['season'].min(), playoffStats['season'].max())
 sm = plt.cm.ScalarMappable(cmap="viridis", norm=norm)
 plt.colorbar(sm, cax=cbar_ax, label="Season")
@@ -59,18 +59,18 @@ plt.show()
 
 
 
-# 数据准备
+# Data preparation
 name = 'Derrick Rose'
 player_data = playoffStats[playoffStats['player'] == name]
 
-# 设置Seaborn样式
+# Set the Seaborn style
 sns.set_theme(style="whitegrid", font="Arial", 
               rc={"axes.titlesize": 14, "axes.labelsize": 12})
 
-# 创建图形
+# Create the figure
 plt.figure(figsize=(14, 6), dpi=100)
 
-# ===== 左图：USG%趋势 =====
+# ===== Left plot: USG% trend =====
 plt.subplot(1, 2, 1)
 sns.lineplot(
     data=player_data,
@@ -84,7 +84,7 @@ plt.ylabel("Usage Percentage (%)")
 plt.grid(True, linestyle='--', alpha=0.6)
 plt.legend(frameon=True, facecolor='white')
 
-# ===== 右图：TS%趋势 =====
+# ===== Right plot: TS% trend =====
 plt.subplot(1, 2, 2)
 sns.lineplot(
     data=player_data,
@@ -98,7 +98,7 @@ plt.ylabel("True Shooting")
 plt.grid(True, linestyle='--', alpha=0.6)
 plt.legend(frameon=True, facecolor='white')
 
-# 添加总标题
+# Add the overall title
 plt.suptitle(
     f"{name}: Offensive Efficiency Analysis\n(Seasons {int(player_data['season'].min())}-{int(player_data['season'].max())})", 
     fontsize=16, 
@@ -106,7 +106,7 @@ plt.suptitle(
     weight='bold'
 )
 
-# 调整布局
+# Adjust the layout
 plt.tight_layout()
 plt.savefig(
     f"outputs/figures/presentation/{name}_offensive_stats_seaborn.png", 

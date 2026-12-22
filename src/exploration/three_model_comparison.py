@@ -7,10 +7,10 @@ from xgboost import XGBRegressor
 import matplotlib.pyplot as plt
 from sklearn.tree import DecisionTreeRegressor
 
-# 读取数据
+# Load data
 data = pd.read_csv("data/raw/playoffStats.csv")
 
-# 特征集合
+# Feature sets
 features_full = [
      'usg_pct', 'pos', 'fg_per_g','fg3_per_g', 'ft_per_g',
     'ast_pct', 'tov_pct', 'orb_per_g','drb_per_g',
@@ -18,7 +18,7 @@ features_full = [
 ]
 target = 'bpm'
 
-# 编码 pos
+# Encode pos
 le = LabelEncoder()
 data['pos'] = le.fit_transform(data['pos'].astype(str))
 
@@ -28,7 +28,7 @@ y = data[target]
 
 kf = KFold(n_splits=5, shuffle=True, random_state=42)
 
-# 固定参数的模型
+# Models with fixed parameters
 rf_best = RandomForestRegressor(
     n_estimators=500, max_depth=6, max_features='sqrt',
     min_samples_split=5, min_samples_leaf=2, random_state=42
@@ -43,7 +43,7 @@ xgb_best = XGBRegressor(
     random_state=42, n_jobs=-1
 )
 
-# 逐步增加特征
+# Incrementally add features
 results = []
 for i in range(1, len(features_full)+1):
     feats = features_full[:i]
@@ -55,11 +55,11 @@ for i in range(1, len(features_full)+1):
     
     results.append((i, feats[-1], rf_r2, ada_r2, xgb_r2))
 
-# 表格
+# Table
 results_df = pd.DataFrame(results, columns=['NumFeatures','NewFeature','R2_RF','R2_Ada','R2_XGB'])
 print(results_df)
 
-# 绘图
+# Plot
 plt.figure(figsize=(9,6))
 plt.plot(results_df['NumFeatures'], results_df['R2_RF'], marker='o', label='Random Forest')
 plt.plot(results_df['NumFeatures'], results_df['R2_Ada'], marker='s', label='AdaBoost')
