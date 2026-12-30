@@ -188,17 +188,17 @@ Randomized hyperparameter search uses five-fold `GroupKFold` on the training pla
 
 The saved run reports these scores on the test players. CatBoost has the highest R² and the lowest RMSE and MAE.
 
-| Model | Test R² | RMSE (BPM) | MAE (BPM) |
-| --- | ---: | ---: | ---: |
-| LightGBM | 0.8511 | 1.6637 | 1.2991 |
-| XGBoost | 0.8528 | 1.6540 | 1.2775 |
-| CatBoost | 0.8616 | 1.6039 | 1.2547 |
+| Model | Best validation round | Test R² | RMSE (BPM) | MAE (BPM) |
+| --- | ---: | ---: | ---: | ---: |
+| LightGBM | 292 | 0.8511 | 1.6637 | 1.2991 |
+| XGBoost | 233 | 0.8528 | 1.6540 | 1.2775 |
+| CatBoost | 933 | 0.8635 | 1.5930 | 1.2165 |
 
 #### Feature importance and SHAP
 
 The notebook compares gain per split for LightGBM and XGBoost and reports CatBoost's `PredictionValuesChange` and `LossFunctionChange` scores.
 
-Permutation importance measures the average increase in test RMSE across 20 shuffles of each feature. **True shooting percentage (TS%)** ranks first for all three models, followed by assist percentage (AST%).
+Permutation importance measures the average increase in test RMSE across 20 shuffles of each feature. **True shooting percentage (TS%)** ranks first for all three models, followed by assist percentage (AST%). Shuffling TS% increases test RMSE by 1.89 BPM for LightGBM, 2.12 for XGBoost, and 2.10 for CatBoost.
 
 The notebook compares mean absolute SHAP values across the three models to rank features by their contribution to predicted BPM. LightGBM plots show how TS% relates to predicted BPM and how feature contributions differ between point guards and other players.
 
@@ -206,4 +206,4 @@ The 2017 playoff case study uses waterfall plots to compare Stephen Curry and Ru
 
 ## Reproducibility
 
-Most model scripts use `random_state=42`. The boosting notebook uses seed 42 for the player splits and grouped folds. The repository includes the generated PNG and PDF figures in `outputs/figures/` and the Tableau CSV files in `data/processed/`. Running the corresponding scripts regenerates these files.
+Most model scripts use `random_state=42`. The boosting notebook uses seed 42 for the player splits, grouped folds, permutation importance, and SHAP analysis. The repository includes the generated PNG and PDF figures in `outputs/figures/` and the Tableau CSV files in `data/processed/`. Running the corresponding scripts regenerates these files.
