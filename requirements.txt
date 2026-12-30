@@ -7,8 +7,11 @@ scipy>=1.9
 statsmodels>=0.14
 
 # Machine learning
-scikit-learn>=1.2
+scikit-learn>=1.6
 xgboost>=1.7
+lightgbm
+catboost
+shap
 joblib>=1.2
 
 # Results and notebooks

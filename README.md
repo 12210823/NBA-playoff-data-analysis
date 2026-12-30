@@ -1,8 +1,6 @@
 # NBA Playoff Data Analysis
 
-A script-driven machine-learning study of NBA playoff player statistics. The project explores how box-score and advanced statistics relate to **Box Plus/Minus (BPM)**, compares several regression approaches, and produces exploratory and model-diagnostic visualizations.
-
-> **Project status:** published research and reproducibility repository. The code is organized as runnable scripts and notebooks rather than as a packaged application or production training pipeline.
+This project estimates NBA playoff **Box Plus/Minus (BPM)** from box-score and advanced player statistics. The scripts and notebooks explore shooting efficiency, playmaking, rebounding, and defense, then compare regression models and explain individual BPM predictions.
 
 ## Publication
 
@@ -10,9 +8,7 @@ This repository accompanies the following peer-reviewed conference paper:
 
 > Xiaoyang Su, Yanming Li, Yiheng Chen, and Xiangyu Huang. *From Player Tracking Data to Impact Quantification: An XGBoost Framework for Playoff BPM Estimation.* In **ICCDE 2026: 2026 12th International Conference on Computing and Data Engineering**, 2026. [https://doi.org/10.1145/3801839.3801860](https://doi.org/10.1145/3801839.3801860)
 
-The repository was created after the research was completed, primarily to document the implementation and support reproducibility. Much of the original project development and collaboration occurred offline; therefore, the Git history is not a complete chronological record of the research process.
-
-Please cite the paper when referring to the research. Repository citation metadata is provided in [`CITATION.cff`](CITATION.cff).
+[`CITATION.cff`](CITATION.cff) provides citation metadata for the paper.
 
 ## What this project does
 
@@ -20,10 +16,10 @@ Please cite the paper when referring to the research. Repository citation metada
 - Fits baseline single-feature regressors using USG% to predict BPM.
 - Builds multi-feature regression pipelines with categorical position encoding.
 - Compares Random Forest, AdaBoost, and XGBoost models with 5-fold cross-validation.
-- Measures the value of incrementally adding features.
-- Generates feature-importance, actual-vs-predicted, residual, and presentation-ready charts.
-
-The primary modeling population is filtered to playoff records from 1980 onward with more than 3 minutes per game and more than 2 games played. Rows missing the selected target or features are then removed.
+- Tracks how cross-validated R² changes as each predictor is added.
+- Compares LightGBM, XGBoost, and CatBoost on [a test set of held-out players](#player-grouped-boosting).
+- Ranks features with permutation importance and uses SHAP values to explain predictions across players and for individual playoff seasons.
+- Generates prediction and residual plots, player profiles, and Tableau data exports.
 
 ## Repository layout
 
@@ -73,6 +69,9 @@ The primary modeling population is filtered to playoff records from 1980 onward 
 │   ├── baseline_pipeline.ipynb        # Notebook version of early baseline experiments
 │   └── pipeline.ipynb                 # Notebook version of full pipeline experiments
 │
+├── extensions/
+│   └── Boosting.ipynb                 # Player-grouped boosting, feature importance, and SHAP
+│
 ├── outputs/
 │   ├── figures/                       # Generated analysis plots
 │   │   ├── actual_vs_predicted.png
@@ -96,18 +95,18 @@ The primary modeling population is filtered to playoff records from 1980 onward 
 
 `data/raw/playoffStats.csv` contains player, team, season, playing-time, per-game, percentage, and advanced-statistics fields. The target is `bpm`.
 
-The main multivariate scripts use these 13 predictors:
+The full-feature pipelines and the boosting notebook use the same 13 predictors.
 
 ```text
 pos, usg_pct, fg_pct, fg3_pct, ft_pct, ast_pct, tov_pct,
 orb_pct, drb_pct, blk_pct, stl_pct, pf_per_g, ts_pct
 ```
 
-`pos` is one-hot encoded with `OneHotEncoder(handle_unknown="ignore")`; all remaining selected columns are passed through as numeric features. Some comparison scripts intentionally use a different incremental feature order based on per-game fields (`fg_per_g`, `orb_per_g`, and so on), so results from those scripts should be compared within their own experiment setup.
+The full-feature scripts select playoff records from 1980 onward with more than 3 minutes per game, more than 2 games played, and complete values for BPM and all 13 predictors. They one-hot encode `pos` and use the numeric features as recorded.
 
 ## Installation
 
-Create an environment and install the dependencies for the core analysis workflows:
+Use Python 3.10 or later. Create a virtual environment and install the dependencies for the scripts and notebooks from the repository root.
 
 ```bash
 python -m venv .venv
@@ -117,8 +116,6 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
-
-Python 3.10+ is recommended. The code uses the current scikit-learn `OneHotEncoder(sparse_output=False)` API, so `scikit-learn>=1.2` is required.
 
 ## Quick start
 
@@ -136,27 +133,32 @@ python src/visualization/model_comparison_chart.py
 
 # Export XGBoost predictions and feature importances for Tableau
 python src/visualization/export_tableau_data.py
+
+# Open the boosting notebook in Jupyter
+jupyter notebook extensions/Boosting.ipynb
 ```
 
-`src/models/random_forest.py` writes the following files:
+The notebook reads `../data/raw/playoffStats.csv` from the `extensions/` directory. Run the cells in order to reproduce the model comparison and SHAP plots.
+
+`src/models/random_forest.py` writes the trained pipeline and three diagnostic plots.
 
 - `outputs/models/random_forest_model.pkl`
 - `outputs/figures/random_forest_feature_importance.png`
 - `outputs/figures/actual_vs_predicted.png`
 - `outputs/figures/residual_plot.png`
 
-`src/visualization/export_tableau_data.py` writes the following files:
+`src/visualization/export_tableau_data.py` writes two CSV files for Tableau.
 
 - `data/processed/tableau_model_predictions.csv` — per-player predicted vs actual BPM, residuals, and error categories
 - `data/processed/tableau_feature_importance.csv` — feature importance scores with human-readable names and categories
 
-The scripts call `matplotlib.pyplot.show()`. In a non-interactive environment, configure a non-GUI backend (for example, set `MPLBACKEND=Agg`) before running them.
+Set `MPLBACKEND=Agg` to render figures without opening plot windows.
 
 ## Modeling workflows
 
 ### Baselines
 
-The scripts in `src/baselines/` establish compact BPM prediction experiments, generally using only `usg_pct`. They use holdout or 5-fold evaluation and report variations of R², MSE/RMSE, and mean bias error.
+The scripts in `src/baselines/` use USG% to predict BPM with Ridge regression, Random Forest, AdaBoost, XGBoost, and a voting ensemble. They use holdout or 5-fold evaluation and report metrics such as R², RMSE, and mean bias error.
 
 ### Full-feature pipelines
 
@@ -164,26 +166,44 @@ The scripts in `src/baselines/` establish compact BPM prediction experiments, ge
 
 ### Incremental feature study
 
-The comparison scripts add predictors one at a time and assess 5-fold cross-validated R². The saved comparison series reports the following all-feature results:
+[`three_model_comparison.py`](src/exploration/three_model_comparison.py) starts with USG%, adds position, and then adds predictors one at a time. It uses per-game counts for field goals, three-pointers, free throws, rebounds, and blocks. Each step reports mean R² across five folds.
 
-| Model | R² with all 13 features |
-| --- | ---: |
-| XGBoost | 0.9000 |
-| Random Forest | 0.7622–0.7874* |
-| AdaBoost | 0.7512 |
+The saved chart and table report the following R² scores with all 13 predictors.
 
-\*`src/visualization/model_performance_table.py` and `src/visualization/model_comparison_chart.py` contain slightly different stored Random Forest values, reflecting separate experiment runs/configurations. Treat these charts as recorded exploratory outputs, not a single benchmark leaderboard.
+| Model | [Comparison chart](src/visualization/model_comparison_chart.py) | [Performance table](src/visualization/model_performance_table.py) |
+| --- | ---: | ---: |
+| XGBoost | 0.9000 | 0.9000 |
+| Random Forest | 0.7874 | 0.7622 |
+| AdaBoost | 0.7512 | 0.7512 |
 
 ![Incremental model comparison](outputs/figures/model_comparison_line_chart.png)
 
-## Reproducibility notes
+### Player-grouped boosting
 
-- Most model scripts set `random_state=42`; results can still vary with package version, CPU parallelism, and differences between scripts.
-- `requirements.txt` provides a shared environment for the core analysis workflows. This remains a script-based research repository without centralized configuration, a test suite, or a command-line interface.
-- Output PNG/PDF files are committed artifacts under `outputs/`. Re-running a script may overwrite files with the same name.
-- `.gitignore` excludes Python bytecode, Jupyter checkpoints, editor temporary files, local environments, and the generated serialized model.
-- The code has evolved as independent experiments; inspect a script's feature list, filtering conditions, and validation method before comparing its metrics with another script.
+[`Boosting.ipynb`](extensions/Boosting.ipynb) extends the study with a comparison of LightGBM, XGBoost, and CatBoost. It selects records from 1980 onward with at least 3 minutes per game, at least 2 games played, and complete data across all 51 columns. This yields **4,461 playoff records from 1,236 players**.
 
-## License
+The notebook uses `GroupShuffleSplit` to assign approximately 60% of players to training, 20% to validation, and 20% to testing. All seasons for each player stay together. Each pipeline standardizes the 12 numeric predictors and one-hot encodes position.
 
-No license file is included. Do not assume permission for reuse beyond the rights granted by the repository owner.
+Randomized hyperparameter search uses five-fold `GroupKFold` on the training players to minimize RMSE. The notebook plots training and validation RMSE by boosting round and uses validation RMSE for early stopping.
+
+The saved run reports these scores on the test players. CatBoost has the highest R² and the lowest RMSE and MAE.
+
+| Model | Test R² | RMSE (BPM) | MAE (BPM) |
+| --- | ---: | ---: | ---: |
+| LightGBM | 0.8511 | 1.6637 | 1.2991 |
+| XGBoost | 0.8528 | 1.6540 | 1.2775 |
+| CatBoost | 0.8616 | 1.6039 | 1.2547 |
+
+#### Feature importance and SHAP
+
+The notebook compares gain per split for LightGBM and XGBoost and reports CatBoost's `PredictionValuesChange` and `LossFunctionChange` scores.
+
+Permutation importance measures the average increase in test RMSE across 20 shuffles of each feature. **True shooting percentage (TS%)** ranks first for all three models, followed by assist percentage (AST%).
+
+The notebook compares mean absolute SHAP values across the three models to rank features by their contribution to predicted BPM. LightGBM plots show how TS% relates to predicted BPM and how feature contributions differ between point guards and other players.
+
+The 2017 playoff case study uses waterfall plots to compare Stephen Curry and Russell Westbrook. Both recorded a BPM of 9.7. The plots show which statistics led LightGBM to predict a higher BPM for Curry.
+
+## Reproducibility
+
+Most model scripts use `random_state=42`. The boosting notebook uses seed 42 for the player splits and grouped folds. The repository includes the generated PNG and PDF figures in `outputs/figures/` and the Tableau CSV files in `data/processed/`. Running the corresponding scripts regenerates these files.
