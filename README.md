@@ -181,7 +181,7 @@ The saved chart and table report the following R² scores with all 13 predictors
 
 ## Extension Workflows
 
-[`Boosting.ipynb`](extensions/Boosting.ipynb) and [`Linear_Models.ipynb`](extensions/Linear_Models.ipynb) read `../data/raw/playoffStats.csv` from the `extensions/` directory. Both select records from 1980 onward with at least 3 minutes per game, at least 2 games played, and complete data across all 51 columns. This yields **4,461 playoff records from 1,236 players**.
+[`Boosting.ipynb`](extensions/Boosting.ipynb) and [`Linear_Models.ipynb`](extensions/Linear_Models.ipynb) read `../data/raw/playoffStats.csv` from the `extensions/` directory. Both select records from 1980 onward with more than 3 minutes per game, more than 2 games played, and complete values for the player name, BPM, and all 13 predictors. This yields **4,716 playoff records from 1,307 players**.
 
 Both notebooks use `GroupShuffleSplit` with seed 42 to assign approximately 60% of players to training, 20% to validation, and 20% to testing. All seasons for each player stay together. The pipelines standardize the 12 numeric predictors and one-hot encode position. Hyperparameter tuning uses five-fold `GroupKFold` on the training players to minimize RMSE.
 
@@ -189,33 +189,33 @@ Run both modeling notebooks to export their test metrics, then run [`benchmark.i
 
 ### Player-grouped boosting
 
-The boosting notebook uses randomized search to tune LightGBM, XGBoost, and CatBoost. It plots training and validation RMSE by boosting round and uses validation RMSE for early stopping. XGBoost and CatBoost both reach a test R² of 0.8660 to four decimal places. CatBoost has the lowest test RMSE and MAE among the [three boosting models](outputs/extensions/boosting_metrics.csv).
+The boosting notebook uses randomized search to tune LightGBM, XGBoost, and CatBoost. It plots training and validation RMSE by boosting round and uses validation RMSE for early stopping. CatBoost has the highest test R² and the lowest RMSE and MAE among the [three boosting models](outputs/extensions/boosting_metrics.csv).
 
 | Model | Best validation round | Test R² | RMSE (BPM) | MAE (BPM) |
 | --- | ---: | ---: | ---: | ---: |
-| LightGBM | 315 | 0.8562 | 1.6351 | 1.2694 |
-| XGBoost | 412 | 0.8660 | 1.5783 | 1.2329 |
-| CatBoost | 841 | 0.8660 | 1.5781 | 1.2216 |
+| LightGBM | 333 | 0.8649 | 1.6459 | 1.2647 |
+| XGBoost | 586 | 0.8735 | 1.5932 | 1.2383 |
+| CatBoost | 375 | 0.8754 | 1.5808 | 1.2256 |
 
 #### Feature importance and SHAP
 
 The notebook compares gain per split for LightGBM and XGBoost and reports CatBoost's `PredictionValuesChange` and `LossFunctionChange` scores.
 
-Permutation importance measures the average increase in test RMSE across 20 shuffles of each feature. **True shooting percentage (TS%)** ranks first for all three models, followed by assist percentage (AST%). Shuffling TS% increases test RMSE by 2.21 BPM for LightGBM, 2.26 for XGBoost, and 2.41 for CatBoost.
+Permutation importance measures the average increase in test RMSE across 20 shuffles of each feature. **True shooting percentage (TS%)** ranks first for all three models, followed by assist percentage (AST%). Shuffling TS% increases test RMSE by 2.33 BPM for LightGBM, 2.31 for XGBoost, and 2.32 for CatBoost.
 
 The notebook compares mean absolute SHAP values across the three models to rank features by their contribution to predicted BPM. LightGBM plots show how TS% relates to predicted BPM and how feature contributions differ between point guards and other players.
 
-Stephen Curry and Russell Westbrook both recorded a BPM of 9.7 in the 2017 playoffs. LightGBM predicts 9.51 for Curry and 8.57 for Westbrook. The SHAP waterfall plots show that TS% contributes the most to Curry's prediction (+4.21 BPM), while AST% contributes the most to Westbrook's (+5.05 BPM).
+In the 2017 playoffs, Kevin Durant recorded a BPM of 9.9 and Chris Paul recorded 10.4. LightGBM predicts 9.32 for Durant and 11.05 for Paul, widening the gap from 0.50 to 1.73 BPM. The SHAP waterfall plots show that Durant's largest contribution comes from TS% (+4.68 BPM), while Paul's comes from AST% (+5.94 BPM).
 
 ### Linear and polynomial regression
 
-The linear models notebook compares ordinary least squares (OLS) with Ridge, Lasso, and Elastic Net. All four reach a test R² of 0.8342 with the original predictors. It also explores best subset selection with `l0bnb` and compares principal component regression (PCR) with partial least squares (PLS). Grouped cross-validation selects 15 components for PCR and 11 for PLS.
+The linear models notebook compares ordinary least squares (OLS) with Ridge, Lasso, and Elastic Net. Test R² ranges from 0.8314 for OLS to 0.8318 for Elastic Net with the original predictors. The notebook also explores best subset selection with `l0bnb` and compares principal component regression (PCR) with partial least squares (PLS). Grouped cross-validation selects 16 components for PCR and 9 for PLS.
 
-Adding pairwise interactions raises OLS test R² to 0.8700. Including squared terms as well raises it to 0.8809. The notebook then fits Ridge, Lasso, and Elastic Net on the same degree-two polynomial features and examines the 75 nonzero coefficients in the Lasso fit. The [linear model metrics](outputs/extensions/linear_models_metrics.csv) cover all 12 fits.
+Adding pairwise interactions raises OLS test R² to 0.8894. Including squared terms as well raises it to 0.8907. The notebook then fits Ridge, Lasso, and Elastic Net on the same degree-two polynomial features and examines the 73 nonzero coefficients in the Lasso fit. The [linear model metrics](outputs/extensions/linear_models_metrics.csv) cover all 12 fits.
 
 ### Model benchmark
 
-The benchmark notebook combines the two metric files and ranks all 15 models by test R². The five models with interaction or polynomial terms occupy the top five positions. **Polynomial Lasso** achieves the highest test R² (0.8844) and the lowest RMSE (1.4659 BPM) and MAE (1.1426 BPM).
+The benchmark notebook combines the two metric files and ranks all 15 models by test R². The five models with interaction or polynomial terms occupy the top five positions. **Polynomial Lasso** achieves the highest test R² (0.8938) and the lowest RMSE (1.4594 BPM) and MAE (1.1324 BPM).
 
 The [ranked metrics](outputs/extensions/benchmark_metrics.csv) include R², RMSE, and MAE for every model. The saved charts show the R² ranking ![R² ranking](outputs/extensions/benchmark_r2.png) and the R² versus MAE distribution ![R² versus MAE plot](outputs/extensions/benchmark_r2_mae.png), which also include a close-up of the four degree-two polynomial models.
 
