@@ -17,7 +17,7 @@ This repository accompanies the following peer-reviewed conference paper:
 - Builds multi-feature regression pipelines with categorical position encoding.
 - Compares Random Forest, AdaBoost, and XGBoost models with 5-fold cross-validation.
 - Tracks how cross-validated R² changes as each predictor is added.
-- Compares LightGBM, XGBoost, and CatBoost on [a test set of held-out players](#player-grouped-boosting).
+- Compares [15 models](#extension-workflows) on the same held-out players, including linear regression, polynomial regression, and gradient boosting.
 - Ranks features with permutation importance and uses SHAP values to explain predictions across players and for individual playoff seasons.
 - Generates prediction and residual plots, player profiles, and Tableau data exports.
 
@@ -70,9 +70,12 @@ This repository accompanies the following peer-reviewed conference paper:
 │   └── pipeline.ipynb                 # Notebook version of full pipeline experiments
 │
 ├── extensions/
-│   └── Boosting.ipynb                 # Player-grouped boosting, feature importance, and SHAP
+│   ├── Boosting.ipynb                 # Player-grouped boosting, feature importance, and SHAP
+│   ├── Linear_Models.ipynb            # Linear, polynomial, and interaction regressions
+│   └── benchmark.ipynb                # Test metrics and comparison plots for all 15 models
 │
 ├── outputs/
+│   ├── extensions/                    # Model metrics and benchmark plots
 │   ├── figures/                       # Generated analysis plots
 │   │   ├── actual_vs_predicted.png
 │   │   ├── residual_plot.png
@@ -95,7 +98,7 @@ This repository accompanies the following peer-reviewed conference paper:
 
 `data/raw/playoffStats.csv` contains player, team, season, playing-time, per-game, percentage, and advanced-statistics fields. The target is `bpm`.
 
-The full-feature pipelines and the boosting notebook use the same 13 predictors.
+The full-feature pipelines and both extension modeling notebooks use the same 13 predictors.
 
 ```text
 pos, usg_pct, fg_pct, fg3_pct, ft_pct, ast_pct, tov_pct,
@@ -134,11 +137,9 @@ python src/visualization/model_comparison_chart.py
 # Export XGBoost predictions and feature importances for Tableau
 python src/visualization/export_tableau_data.py
 
-# Open the boosting notebook in Jupyter
-jupyter notebook extensions/Boosting.ipynb
+# Open the extension notebooks in Jupyter
+jupyter notebook extensions/
 ```
-
-The notebook reads `../data/raw/playoffStats.csv` from the `extensions/` directory. Run the cells in order to reproduce the model comparison and SHAP plots.
 
 `src/models/random_forest.py` writes the trained pipeline and three diagnostic plots.
 
@@ -178,31 +179,45 @@ The saved chart and table report the following R² scores with all 13 predictors
 
 ![Incremental model comparison](outputs/figures/model_comparison_line_chart.png)
 
+## Extension Workflows
+
+[`Boosting.ipynb`](extensions/Boosting.ipynb) and [`Linear_Models.ipynb`](extensions/Linear_Models.ipynb) read `../data/raw/playoffStats.csv` from the `extensions/` directory. Both select records from 1980 onward with at least 3 minutes per game, at least 2 games played, and complete data across all 51 columns. This yields **4,461 playoff records from 1,236 players**.
+
+Both notebooks use `GroupShuffleSplit` with seed 42 to assign approximately 60% of players to training, 20% to validation, and 20% to testing. All seasons for each player stay together. The pipelines standardize the 12 numeric predictors and one-hot encode position. Hyperparameter tuning uses five-fold `GroupKFold` on the training players to minimize RMSE.
+
+Run both modeling notebooks to export their test metrics, then run [`benchmark.ipynb`](extensions/benchmark.ipynb) to compare the results. The repository includes the CSV files and plots in `outputs/extensions/`.
+
 ### Player-grouped boosting
 
-[`Boosting.ipynb`](extensions/Boosting.ipynb) extends the study with a comparison of LightGBM, XGBoost, and CatBoost. It selects records from 1980 onward with at least 3 minutes per game, at least 2 games played, and complete data across all 51 columns. This yields **4,461 playoff records from 1,236 players**.
-
-The notebook uses `GroupShuffleSplit` to assign approximately 60% of players to training, 20% to validation, and 20% to testing. All seasons for each player stay together. Each pipeline standardizes the 12 numeric predictors and one-hot encodes position.
-
-Randomized hyperparameter search uses five-fold `GroupKFold` on the training players to minimize RMSE. The notebook plots training and validation RMSE by boosting round and uses validation RMSE for early stopping.
-
-The saved run reports these scores on the test players. CatBoost has the highest R² and the lowest RMSE and MAE.
+The boosting notebook uses randomized search to tune LightGBM, XGBoost, and CatBoost. It plots training and validation RMSE by boosting round and uses validation RMSE for early stopping. XGBoost and CatBoost both reach a test R² of 0.8660 to four decimal places. CatBoost has the lowest test RMSE and MAE among the [three boosting models](outputs/extensions/boosting_metrics.csv).
 
 | Model | Best validation round | Test R² | RMSE (BPM) | MAE (BPM) |
 | --- | ---: | ---: | ---: | ---: |
-| LightGBM | 292 | 0.8511 | 1.6637 | 1.2991 |
-| XGBoost | 233 | 0.8528 | 1.6540 | 1.2775 |
-| CatBoost | 933 | 0.8635 | 1.5930 | 1.2165 |
+| LightGBM | 315 | 0.8562 | 1.6351 | 1.2694 |
+| XGBoost | 412 | 0.8660 | 1.5783 | 1.2329 |
+| CatBoost | 841 | 0.8660 | 1.5781 | 1.2216 |
 
 #### Feature importance and SHAP
 
 The notebook compares gain per split for LightGBM and XGBoost and reports CatBoost's `PredictionValuesChange` and `LossFunctionChange` scores.
 
-Permutation importance measures the average increase in test RMSE across 20 shuffles of each feature. **True shooting percentage (TS%)** ranks first for all three models, followed by assist percentage (AST%). Shuffling TS% increases test RMSE by 1.89 BPM for LightGBM, 2.12 for XGBoost, and 2.10 for CatBoost.
+Permutation importance measures the average increase in test RMSE across 20 shuffles of each feature. **True shooting percentage (TS%)** ranks first for all three models, followed by assist percentage (AST%). Shuffling TS% increases test RMSE by 2.21 BPM for LightGBM, 2.26 for XGBoost, and 2.41 for CatBoost.
 
 The notebook compares mean absolute SHAP values across the three models to rank features by their contribution to predicted BPM. LightGBM plots show how TS% relates to predicted BPM and how feature contributions differ between point guards and other players.
 
-The 2017 playoff case study uses waterfall plots to compare Stephen Curry and Russell Westbrook. Both recorded a BPM of 9.7. The plots show which statistics led LightGBM to predict a higher BPM for Curry.
+Stephen Curry and Russell Westbrook both recorded a BPM of 9.7 in the 2017 playoffs. LightGBM predicts 9.51 for Curry and 8.57 for Westbrook. The SHAP waterfall plots show that TS% contributes the most to Curry's prediction (+4.21 BPM), while AST% contributes the most to Westbrook's (+5.05 BPM).
+
+### Linear and polynomial regression
+
+The linear models notebook compares ordinary least squares (OLS) with Ridge, Lasso, and Elastic Net. All four reach a test R² of 0.8342 with the original predictors. It also explores best subset selection with `l0bnb` and compares principal component regression (PCR) with partial least squares (PLS). Grouped cross-validation selects 15 components for PCR and 11 for PLS.
+
+Adding pairwise interactions raises OLS test R² to 0.8700. Including squared terms as well raises it to 0.8809. The notebook then fits Ridge, Lasso, and Elastic Net on the same degree-two polynomial features and examines the 75 nonzero coefficients in the Lasso fit. The [linear model metrics](outputs/extensions/linear_models_metrics.csv) cover all 12 fits.
+
+### Model benchmark
+
+The benchmark notebook combines the two metric files and ranks all 15 models by test R². The five models with interaction or polynomial terms occupy the top five positions. **Polynomial Lasso** achieves the highest test R² (0.8844) and the lowest RMSE (1.4659 BPM) and MAE (1.1426 BPM).
+
+The [ranked metrics](outputs/extensions/benchmark_metrics.csv) include R², RMSE, and MAE for every model. The saved charts show the R² ranking ![R² ranking](outputs/extensions/benchmark_r2.png) and the R² versus MAE distribution ![R² versus MAE plot](outputs/extensions/benchmark_r2_mae.png), which also include a close-up of the four degree-two polynomial models.
 
 ## Reproducibility
 

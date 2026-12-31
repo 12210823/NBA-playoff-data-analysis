@@ -12,6 +12,7 @@ xgboost>=1.7
 lightgbm
 catboost
 shap
+l0bnb
 joblib>=1.2
 
 # Results and notebooks
